@@ -16,15 +16,32 @@ internal sealed class CocoaMetalLayer : IDisposable
 
 	const string ObjC = "/usr/lib/libobjc.A.dylib";
 
-	[DllImport( ObjC )] static extern nint objc_getClass( string name );
-	[DllImport( ObjC )] static extern nint sel_registerName( string name );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern nint Send( nint target, nint selector );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern nint Send( nint target, nint selector, nint arg );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern void Send( nint target, nint selector, byte arg );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern void Send( nint target, nint selector, double arg );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern void Send( nint target, nint selector, CGRect arg );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern CGRect SendRect( nint target, nint selector );
-	[DllImport( ObjC, EntryPoint = "objc_msgSend" )] static extern double SendDouble( nint target, nint selector );
+	[DllImport( ObjC )]
+	static extern nint objc_getClass( string name );
+
+	[DllImport( ObjC )]
+	static extern nint sel_registerName( string name );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern nint Send( nint target, nint selector );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern nint Send( nint target, nint selector, nint arg );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern void Send( nint target, nint selector, byte arg );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern void Send( nint target, nint selector, double arg );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern void Send( nint target, nint selector, CGRect arg );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern CGRect SendRect( nint target, nint selector );
+
+	[DllImport( ObjC, EntryPoint = "objc_msgSend" )]
+	static extern double SendDouble( nint target, nint selector );
 
 	readonly nint view;
 	nint layer;
@@ -42,7 +59,8 @@ internal sealed class CocoaMetalLayer : IDisposable
 	public static CocoaMetalLayer ForWindow( nint nsWindow )
 	{
 		var content = Send( nsWindow, sel_registerName( "contentView" ) );
-		if ( content == 0 ) throw new PlatformNotSupportedException( "The Cocoa window has no content view to present to" );
+		if ( content == 0 )
+			throw new PlatformNotSupportedException( "The Cocoa window has no content view to present to" );
 		return ForView( content );
 	}
 
@@ -71,11 +89,20 @@ internal sealed class CocoaMetalLayer : IDisposable
 	{
 		if ( layer == 0 ) return;
 
+		// Disable CoreAnimation's auto animations before resizing
+		var transaction = objc_getClass( "CATransaction" );
+		Send( transaction, sel_registerName( "begin" ) );
+		Send( transaction, sel_registerName( "setDisableActions:" ), 1 );
+
 		var bounds = SendRect( view, sel_registerName( "bounds" ) );
 		Send( layer, sel_registerName( "setFrame:" ), bounds );
 
 		var window = Send( view, sel_registerName( "window" ) );
-		if ( window != 0 ) Send( layer, sel_registerName( "setContentsScale:" ), SendDouble( window, sel_registerName( "backingScaleFactor" ) ) );
+		if ( window != 0 )
+			Send( layer, sel_registerName( "setContentsScale:" ),
+				SendDouble( window, sel_registerName( "backingScaleFactor" ) ) );
+
+		Send( transaction, sel_registerName( "commit" ) );
 	}
 
 	/// <summary>Take the layer off the view. The swap chain presenting to it is disposed first.</summary>
